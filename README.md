@@ -57,6 +57,13 @@ source turned out to be **wrong for this board** in two places, see
 This config was built and tested on a **Sculpfun S9 fitted with Sculpfun's 32-bit
 motherboard**. Check that yours matches before flashing anything.
 
+<p align="center">
+  <img src="docs/board.png" alt="Sculpfun 32-bit motherboard: ESP32-WROOM-32UE module next to the USB-B socket, two stepper drivers with heatsinks, laser and limit connectors" width="480">
+  <br>
+  <sub>The Sculpfun 32-bit motherboard. Photo: Sculpfun, from the
+  <a href="https://es.sculpfun.com/products/sculpfun-placa-base-32-bits">Sculpfun store</a>.</sub>
+</p>
+
 **Hardware**
 
 - "SCULPFUN" logo, silkscreen `De By LYz` and revision date `20220817`
@@ -507,6 +514,7 @@ config.yaml                     FluidNC config for this board
 stock-settings/                 stock firmware output: $I, [ESP800], $$, $S, [ESP400], $#, $N, $G
 tools/esp32-dump-chunked.sh     flash dump in verified 512 KB chunks, with retries
 tools/grbl-capture-settings.py  saves the stock settings to text files over USB
+docs/board.png                  photo of the board (Sculpfun product image)
 ```
 
 The stock firmware image itself is not included. Back up your own board.
