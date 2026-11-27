@@ -5,13 +5,21 @@ A ready-to-use [FluidNC](https://github.com/bdring/FluidNC) configuration for Sc
 FluidNC, and go back again.
 
 The stock firmware on this board is a Sculpfun build of Grbl_ESP32 with **Bluetooth only**:
-WiFi is compiled out. FluidNC runs on the same ESP32 and gives you:
+WiFi is compiled out, even though the ESP32 has it. Getting **WiFi** is the main reason to
+switch. FluidNC runs on the same ESP32 and gives you:
 
-- **WiFi**, so LightBurn can talk to the laser over the network (GRBL over TCP, port 23)
-- a built-in **web UI** and WebDAV file access
+- **WiFi, two ways:**
+  - **Access point:** the laser creates its own network. Join it from a laptop or phone,
+    with no router and no cable.
+  - **Station:** the laser joins your existing WiFi, like any other device on your network.
+  - By default it tries your network first and falls back to its own access point.
+- **LightBurn over the network:** a GRBL device on TCP port 23, from any computer.
+- a built-in **web UI** (jog, console, files) and WebDAV file access, also over WiFi
 - the **same motion settings** as the stock firmware (steps/mm, speeds, accelerations,
   travel, homing, laser PWM)
 - **air assist** on `M8` / `M9`, as LightBurn expects
+
+USB keeps working as before, as a fallback.
 
 Every pin in [`config.yaml`](config.yaml) was taken from the board's own stock firmware
 (disassembly plus its boot log) and then tested on real hardware. Sculpfun's published
@@ -35,6 +43,7 @@ source turned out to be **wrong for this board** in two places, see
   - [3. Load the config](#3-load-the-config)
   - [4. Connect it to your WiFi](#4-connect-it-to-your-wifi)
   - [5. First-run checks](#5-first-run-checks)
+- [WiFi setup: access point and station](#wifi-setup-access-point-and-station)
 - [LightBurn setup](#lightburn-setup)
 - [Air assist](#air-assist)
 - [Going back to the stock firmware](#going-back-to-the-stock-firmware)
@@ -256,22 +265,18 @@ and no errors.
 
 ### 4. Connect it to your WiFi
 
-The ESP32 only supports **2.4 GHz**. WPA2, or a WPA2/WPA3 mixed network, works. WPA3-only
-networks often do not. Over USB or telnet:
+Right after flashing, the laser is already on WiFi as an access point (`FluidNC`, password
+`12345678`). To have it join your own network instead, send this over USB, telnet or the
+web UI console:
 
 ```
 $Sta/SSID=YourNetworkName
 $Sta/Password=YourPassword
-$WiFi/Mode=STA>AP
-$Hostname=sculpfun
 $Bye
 ```
 
-`STA>AP` falls back to the `FluidNC` access point when your network is unreachable. Use
-`$WiFi/Mode=STA` if you never want that, and if you keep the fallback, set your own
-`$AP/Password=...` (the default is FluidNC's public default). After the restart, `$I` shows
-`Status=Connected` and the IP address. A DHCP reservation on your router keeps that address
-stable.
+That is the minimum. The next section covers both modes in full, including how to do it
+from a phone and how to secure the access point.
 
 ### 5. First-run checks
 
@@ -287,6 +292,112 @@ Do these in order, with the laser module covered or switched off where possible.
    low power: `M3 S20`, then `G91 G1 X5 F600`, then `M5`. In laser mode the laser only fires
    while moving, so `M3` on its own does nothing visible.
 6. **Air assist.** `M8` should start the pump, `M9` should stop it.
+
+## WiFi setup: access point and station
+
+FluidNC has four WiFi modes, set with `$WiFi/Mode`:
+
+| Mode | What the laser does | Use it when |
+|---|---|---|
+| `STA>AP` (default) | joins your network; if that fails, starts its own access point | you normally use your home or shop WiFi |
+| `STA` | only joins your network; no WiFi at all if that fails | you want no access point broadcasting, ever |
+| `AP` | only runs its own access point | there is no WiFi where the laser is, or you want it isolated |
+| `Off` | no WiFi | USB only |
+
+WiFi settings are stored on the ESP32 itself, not in `config.yaml`. Uploading a new config
+does not touch them. `erase.sh` wipes them.
+
+Requirements for both modes:
+
+- **2.4 GHz only.** The ESP32 cannot see 5 GHz networks.
+- **An antenna.** The ESP32-WROOM-32**UE** module on this board has no antenna on the board,
+  only a U.FL socket. Without an antenna plugged in, range is a few centimetres.
+- Send the commands below over USB (115200 baud, any serial terminal or LightBurn's console),
+  over telnet (port 23), or in the web UI's console. Changes apply after a restart (`$Bye`).
+
+### Access point mode
+
+Out of the box FluidNC starts an access point with these defaults:
+
+| Setting | Default | Command to change it |
+|---|---|---|
+| Network name | `FluidNC` | `$AP/SSID=MyLaser` |
+| Password | `12345678` | `$AP/Password=something-long` (8 to 64 characters) |
+| Laser's address | `192.168.0.1` | `$AP/IP=192.168.0.1` |
+| Channel | 1 | `$AP/Channel=6` (1 to 14) |
+
+To run the laser as an access point only:
+
+```
+$WiFi/Mode=AP
+$AP/SSID=MyLaser
+$AP/Password=choose-a-long-password
+$Bye
+```
+
+Then join `MyLaser` from your computer or phone and use the laser at `192.168.0.1`:
+the web UI at <http://192.168.0.1>, LightBurn at `192.168.0.1` port `23`.
+
+> [!IMPORTANT]
+> **Change the access point password.** `12345678` is FluidNC's public default, and anyone
+> who joins the network can move the machine and fire the laser. This also applies to the
+> fallback access point in `STA>AP` mode.
+
+While your computer is joined to the laser's network, it usually has no internet on that
+WiFi connection. A wired connection for the internet, or station mode, avoids that.
+
+### Station mode (join your network)
+
+**From a computer over USB or telnet:**
+
+```
+$Sta/SSID=YourNetworkName
+$Sta/Password=YourPassword
+$WiFi/Mode=STA>AP
+$Hostname=sculpfun
+$Bye
+```
+
+**From a phone, no cable needed:**
+
+1. Join the laser's access point (`FluidNC`, password `12345678` on a fresh install).
+2. Open <http://192.168.0.1>.
+3. In the web UI's console, send the same `$Sta/SSID=...`, `$Sta/Password=...` and `$Bye`
+   commands.
+4. The laser restarts and joins your network. Your phone drops back to its usual WiFi.
+
+If the laser cannot join (wrong password, out of range, 5 GHz only), `STA>AP` mode brings the
+`FluidNC` access point back after a short wait, so you can try again from the phone.
+
+**Network compatibility:** WPA2, or a WPA2/WPA3 mixed network, works. WPA3-only networks
+often do not, especially with fast roaming (802.11r) enabled. A separate 2.4 GHz WPA2 network
+for devices like this is the most reliable option.
+
+**Finding the laser's address:**
+
+- `$I` shows the mode, network, status and IP, for example
+  `[MSG:Mode=STA:SSID=YourNetworkName:Status=Connected:IP=192.168.1.50:...]`
+- with `$Hostname=sculpfun` set, `sculpfun.local` works on systems with mDNS
+  (macOS, most Linux, Windows 10 and later)
+- your router's list of connected devices
+
+**Fixed IP address.** A DHCP reservation on your router is the easiest way. Or set it on
+the laser:
+
+```
+$Sta/IPMode=Static
+$Sta/IP=192.168.1.50
+$Sta/Gateway=192.168.1.1
+$Sta/Netmask=255.255.255.0
+$Bye
+```
+
+### Security
+
+The standard FluidNC WiFi build has **no login** on telnet (port 23), the web UI (port 80)
+or WebDAV. Anyone who can reach the laser on the network can control it. Keep it on a
+network you trust (a separate IoT network or VLAN is a good idea), change the access point
+password, and use `$WiFi/Mode=STA` if you do not want the fallback access point.
 
 ## LightBurn setup
 
