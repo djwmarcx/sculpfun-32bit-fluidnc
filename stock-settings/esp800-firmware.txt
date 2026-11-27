@@ -1,0 +1,2 @@
+FW version:1.1h (20230903) # FW target:grbl-embedded  # FW HW:Direct SD  # primary sd:/sd # secondary sd:none # authentication:no # axis:3
+ok

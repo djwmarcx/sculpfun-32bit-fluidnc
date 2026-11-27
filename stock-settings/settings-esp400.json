@@ -1,0 +1,20 @@
+{"EEPROM":[
+    {"F":"network",
+      "P":"Radio/Mode",
+      "H":"Radio mode",
+      "T":"B",
+      "V":"3",
+      "O":[
+        {"BT":"3"},
+        {"NONE":"0"}
+      ]
+    },
+    {"F":"network",
+      "P":"Bluetooth/Name",
+      "H":"Bluetooth name",
+      "T":"S",
+      "V":"Sculpfun S30",
+      "S":"32",
+      "M":"1"
+    }
+  ]}ok

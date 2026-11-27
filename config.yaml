@@ -1,0 +1,107 @@
+board: Sculpfun 32-bit (ESP32-WROOM-32UE, rev 20220817)
+name: Sculpfun S9 (32-bit board)
+meta: FluidNC v4.1.1 config for the Sculpfun 32-bit ESP32 board. Pins taken from the stock firmware and tested on hardware.
+
+stepping:
+  engine: RMT
+  idle_ms: 25
+  pulse_us: 10
+  dir_delay_us: 0
+  disable_delay_us: 0
+  segments: 12
+
+kinematics:
+  Cartesian:
+
+axes:
+  # Stock: digitalWrite(25, disable) with $Stepper/EnableInvert=Off -> HIGH disables the drivers.
+  shared_stepper_disable_pin: gpio.25
+  homing_runs: 2
+
+  x:
+    steps_per_mm: 80.000
+    max_rate_mm_per_min: 6000.000
+    acceleration_mm_per_sec2: 1000.000
+    max_travel_mm: 410.000
+    soft_limits: false
+    homing:
+      cycle: 1
+      allow_single_axis: true
+      positive_direction: false
+      mpos_mm: 0.000
+      feed_mm_per_min: 200.000
+      seek_mm_per_min: 3000.000
+      settle_ms: 250
+    motor0:
+      # GPIO34/35 are input-only. Active-HIGH: verified 2026-11-27 (with :low FluidNC saw Pn:XY at rest; stock showed none)
+      limit_neg_pin: gpio.34
+      hard_limits: false
+      pulloff_mm: 2.000
+      standard_stepper:
+        # Stock $Stepper/StepInvert=XZ and DirInvert=XZ -> X step and dir are active-low
+        step_pin: gpio.27:low
+        direction_pin: gpio.26:low
+        disable_pin: NO_PIN
+
+  y:
+    steps_per_mm: 80.000
+    max_rate_mm_per_min: 6000.000
+    acceleration_mm_per_sec2: 1000.000
+    max_travel_mm: 400.000
+    soft_limits: false
+    homing:
+      cycle: 1
+      allow_single_axis: true
+      positive_direction: false
+      mpos_mm: 0.000
+      feed_mm_per_min: 200.000
+      seek_mm_per_min: 3000.000
+      settle_ms: 250
+    motor0:
+      limit_neg_pin: gpio.35
+      hard_limits: false
+      pulloff_mm: 2.000
+      standard_stepper:
+        step_pin: gpio.33
+        direction_pin: gpio.32
+        disable_pin: NO_PIN
+
+  # No Z hardware on this board. The stock firmware drives a Z stepper on GPIO 14/12; here Z gets
+  # the stock values ($102/$112/$122/$132) with no motor pins, so $$ matches stock and nothing moves.
+  z:
+    steps_per_mm: 250.000
+    max_rate_mm_per_min: 1000.000
+    acceleration_mm_per_sec2: 1000.000
+    max_travel_mm: 200.000
+    soft_limits: false
+    motor0:
+      null_motor:
+
+Laser:
+  pwm_hz: 2000
+  output_pin: gpio.4
+  enable_pin: NO_PIN
+  disable_with_s0: false
+  s0_with_disable: true
+  off_on_alarm: true
+  tool_num: 0
+  speed_map: 0=0.000% 1000=100.000%
+
+coolant:
+  # Air-assist header = H-bridge pair. Stock firmware: coolant_get_state() reads GPIO22 as Flood (bit 0)
+  # and GPIO21 as Mist (bit 1), driven alternately like Sculpfun's published air-pump code (which listed 16/17).
+  # Verified 2026-11-27 by GPIO sweep: the pump runs with GPIO21 high. M8 (LightBurn air assist) -> GPIO21.
+  flood_pin: gpio.21
+  mist_pin: gpio.22
+  # Stock $Coolant/Delay/TurnOn=1.000 (seconds)
+  delay_ms: 1000
+
+start:
+  must_home: false
+  check_limits: true
+
+arc_tolerance_mm: 0.002
+junction_deviation_mm: 0.010
+verbose_errors: true
+report_inches: false
+planner_blocks: 16
