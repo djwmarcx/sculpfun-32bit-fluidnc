@@ -4,9 +4,9 @@ A ready-to-use [FluidNC](https://github.com/bdring/FluidNC) configuration for Sc
 32-bit ESP32 motherboard, plus everything needed to back up the stock firmware, switch to
 FluidNC, and go back again.
 
-The stock firmware on this board is a Sculpfun build of Grbl_ESP32 with **Bluetooth only**:
-WiFi is compiled out, even though the ESP32 has it. Getting **WiFi** is the main reason to
-switch. FluidNC runs on the same ESP32 and gives you:
+The firmware an S9 comes with has no wireless at all. Sculpfun's S30 firmware also runs on
+this board and adds **Bluetooth**, but its WiFi is compiled out, even though the ESP32 has
+it. Getting **WiFi** is the main reason to switch. FluidNC runs on the same ESP32 and gives you:
 
 - **WiFi, two ways:**
   - **Access point:** the laser creates its own network. Join it from a laptop or phone,
@@ -21,8 +21,8 @@ switch. FluidNC runs on the same ESP32 and gives you:
 
 USB keeps working as before, as a fallback.
 
-Every pin in [`config.yaml`](config.yaml) was taken from the board's own stock firmware
-(disassembly plus its boot log) and then tested on real hardware. Sculpfun's published
+Every pin in [`config.yaml`](config.yaml) was taken from the Sculpfun firmware running on
+the board (disassembly plus its boot log) and then tested on real hardware. Sculpfun's published
 source turned out to be **wrong for this board** in two places, see
 [Differences from Sculpfun's published source](#differences-from-sculpfuns-published-source).
 
@@ -74,9 +74,19 @@ motherboard**. Check that yours matches before flashing anything.
   limit switch connectors marked `Y G V`, a DC barrel jack and a rocker switch
 - ESP32-D0WD chip, 8 MB flash
 
-**Stock firmware** (open a serial terminal at 115200 baud, or LightBurn's console, and send):
+**Firmware**
 
-| Command | Expected reply on stock firmware |
+In this README, **stock firmware** means Sculpfun's **S30 firmware, build `1.1h.20230903`**.
+That is what was running on the test board, and every pin and setting here was taken from
+it. It is not what an S9 comes with: the S9's original firmware has no Bluetooth, and S9
+owners can flash the S30 firmware to get it. The pins belong to the board, not to the firmware,
+so the config applies whichever of the two you have. The settings table further down,
+though, comes from the S30 build.
+
+To check which one you have, open a serial terminal at 115200 baud (or LightBurn's console)
+and send:
+
+| Command | Expected reply on the S30 firmware |
 |---|---|
 | `$I` | `[VER:1.1h.20230903:]` and `[OPT:V,15,128]` |
 | `[ESP800]` | `FW version:1.1h (20230903) # FW target:grbl-embedded # FW HW:Direct SD ...` |
@@ -84,10 +94,14 @@ motherboard**. Check that yours matches before flashing anything.
 | `[ESP400]` | `Radio/Mode` options are only `BT` and `NONE` (no WiFi) |
 
 Despite the `1.1h` in the version string, this is Grbl_ESP32, not 8-bit GRBL. The
-Bluetooth name is `Sculpfun S30` even on an S9.
+Bluetooth name is `Sculpfun S30` even on an S9, because it is the S30 firmware.
 
-If your board or firmware differs (another revision date, another build date, different
-connectors), **do not assume the same pins**. The [How the pins were found](#how-the-pins-were-found)
+If you still have the original S9 firmware, the replies will differ and the hardware checks
+above are what matter. Back it up before flashing all the same: the flash dump in step 1
+works whatever firmware is on the board.
+
+If your board differs (another revision date, different connectors), **do not assume the
+same pins**. The [How the pins were found](#how-the-pins-were-found)
 section shows how to check.
 
 ## Pin map
@@ -121,11 +135,11 @@ Notes:
 
 Sculpfun publishes the source for its S30 firmware at
 [Sculpfun-design/S30-Series-Software-Firmware](https://github.com/Sculpfun-design/S30-Series-Software-Firmware)
-(machine file `Grbl_Esp32/src/Machines/SculpFun.h`). The firmware shipped on this board is a
+(machine file `Grbl_Esp32/src/Machines/SculpFun.h`). The S30 firmware analysed here is a
 **later build** (20230903, while the repository's last commit is from June 2023), and it
 differs from that source:
 
-| | Published source | Shipped firmware (this board) |
+| | Published source | S30 build 20230903 (on this board) |
 |---|---|---|
 | Air assist pins | flood 16, mist 17 | **flood 22, mist 21** |
 | Z axis | commented out | **Z stepper on GPIO 14 / 12** |
@@ -440,8 +454,8 @@ Write your backup back over everything:
 esptool --chip esp32 -p /dev/ttyUSB0 -b 230400 write-flash 0 sculpfun-stock-full.bin
 ```
 
-The dump includes the stock settings partition, so the board comes back exactly as it was,
-including its Bluetooth name and all `$` settings.
+The dump includes the settings partition, so the board comes back exactly as it was, with
+whichever Sculpfun firmware you had and all its `$` settings.
 
 ## Building FluidNC from source
 
@@ -483,8 +497,8 @@ The images end up in `.pio/build/wifi/`. `boot_app0.bin` comes from
 
 ## How the pins were found
 
-Nothing here comes only from Sculpfun's source. Every pin was found in the firmware that
-actually shipped on the board, then confirmed on the hardware:
+Nothing here comes only from Sculpfun's source. Every pin was found in the Sculpfun firmware
+that was actually running on the board (the S30 build), then confirmed on the hardware:
 
 1. **Full flash dump** with esptool, then the partition table: standard Arduino layout,
    with the active firmware in `app0`.
